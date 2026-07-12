@@ -1,0 +1,30 @@
+{
+  "templates": [
+    {
+      "id": "mutual-nda",
+      "name": "Mutual Non-Disclosure Agreement",
+      "version": "1.0",
+      "source": "Common Paper",
+      "file_path": "templates/mutual-nda.md",
+      "variables": [
+        { "id": "company_1", "label": "First Party (Your Company)", "type": "string", "placeholder": "e.g., Bananas Inc." },
+        { "id": "company_2", "label": "Second Party (Counterparty)", "type": "string", "placeholder": "e.g., Mangoes Inc." },
+        { "id": "purpose", "label": "Purpose", "type": "string", "placeholder": "e.g., Evaluating a potential business relationship" },
+        { "id": "effective_date", "label": "Effective Date", "type": "date", "placeholder": "Select date" },
+        { "id": "mnda_term_option", "label": "MNDA Term", "type": "select", "placeholder": "Select an option", "options": ["Expires a set period from the Effective Date", "Continues until terminated in accordance with the MNDA"] },
+        { "id": "mnda_term_length", "label": "MNDA Term Length", "type": "string", "placeholder": "e.g., 1 year(s)" },
+        { "id": "confidentiality_term_option", "label": "Term of Confidentiality", "type": "select", "placeholder": "Select an option", "options": ["Fixed period from the Effective Date", "In perpetuity"] },
+        { "id": "confidentiality_term_length", "label": "Confidentiality Term Length", "type": "string", "placeholder": "e.g., 1 year(s)" },
+        { "id": "governing_law", "label": "Governing Law", "type": "string", "placeholder": "e.g., Delaware" },
+        { "id": "jurisdiction", "label": "Jurisdiction", "type": "string", "placeholder": "e.g., courts located in New Castle, DE" },
+        { "id": "mnda_modifications", "label": "MNDA Modifications", "type": "string", "placeholder": "List any modifications to the MNDA (optional)" },
+        { "id": "party1_signatory_name", "label": "Party 1 - Print Name", "type": "string", "placeholder": "e.g., Jane Doe" },
+        { "id": "party1_signatory_title", "label": "Party 1 - Title", "type": "string", "placeholder": "e.g., CEO" },
+        { "id": "party1_notice_address", "label": "Party 1 - Notice Address", "type": "string", "placeholder": "Email or postal address" },
+        { "id": "party2_signatory_name", "label": "Party 2 - Print Name", "type": "string", "placeholder": "e.g., John Smith" },
+        { "id": "party2_signatory_title", "label": "Party 2 - Title", "type": "string", "placeholder": "e.g., CEO" },
+        { "id": "party2_notice_address", "label": "Party 2 - Notice Address", "type": "string", "placeholder": "Email or postal address" }
+      ]
+    }
+  ]
+}

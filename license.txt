@@ -1,0 +1,38 @@
+Common Paper Mutual Non-Disclosure Agreement (Version 1.0)
+Source: https://github.com/CommonPaper/Mutual-NDA
+Standard: https://commonpaper.com/standards/mutual-nda/1.0
+
+Copyright (c) Common Paper, Inc.
+
+The template(s) in the templates/ directory of this project are derived
+from the Common Paper Mutual NDA (Version 1.0) and are used under the
+Creative Commons Attribution 4.0 International License (CC BY 4.0):
+
+    https://creativecommons.org/licenses/by/4.0/legalcode
+
+Summary of the license (this summary is not a substitute for the license
+text linked above):
+
+  - You are free to share (copy and redistribute in any medium or format)
+    and adapt (remix, transform, and build upon) the material for any
+    purpose, even commercially.
+  - You must give appropriate credit to Common Paper, provide a link to
+    the license, and indicate if changes were made. You may do so in any
+    reasonable manner, but not in any way that suggests Common Paper
+    endorses you or your use.
+  - No additional restrictions may be applied that legally restrict others
+    from doing anything the license permits.
+
+Changes made to the original material in this repository:
+  - Merged the separately published Cover Page and Standard Terms into a
+    single file (templates/mutual-nda.md).
+  - Replaced bracketed fill-in-the-blank fields with {{variable}} tokens
+    and cataloged them in catalog.json for programmatic form-filling.
+  - Removed HTML/formatting markup (e.g. <label>, <span> tags) used on
+    the original commonpaper.com/GitHub pages that is not meaningful in
+    plain Markdown.
+
+No legal advice: This template is provided for informational purposes as
+published by Common Paper. Neither Common Paper nor this project's
+maintainers provide legal advice; consult a qualified attorney before
+using this document.
