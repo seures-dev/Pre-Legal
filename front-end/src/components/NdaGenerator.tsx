@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Check, Copy, Download, Trash2 } from "lucide-react";
+import { Check, Copy, Download, RotateCcw } from "lucide-react";
 import {
   fillTemplate,
   getInitialFormValues,
   type TemplateDefinition,
 } from "@/lib/nda";
-import { NdaForm } from "@/components/NdaForm";
+import { ChatPanel } from "@/components/ChatPanel";
 import { NdaPreview } from "@/components/NdaPreview";
 
 interface NdaGeneratorProps {
@@ -21,6 +21,7 @@ export function NdaGenerator({ template, templateMarkdown }: NdaGeneratorProps) 
   const [values, setValues] = useState(() => getInitialFormValues(template));
   const [copied, setCopied] = useState(false);
   const [pdfStatus, setPdfStatus] = useState<PdfStatus>("idle");
+  const [chatResetKey, setChatResetKey] = useState(0);
   const previewRef = useRef<HTMLDivElement>(null);
 
   const filledMarkdown = useMemo(
@@ -28,13 +29,15 @@ export function NdaGenerator({ template, templateMarkdown }: NdaGeneratorProps) 
     [templateMarkdown, template, values],
   );
 
-  function handleChange(id: string, value: string) {
-    setValues((current) => ({ ...current, [id]: value }));
+  function handleExtractedFields(fields: Record<string, string>) {
+    setValues((current) => ({ ...current, ...fields }));
   }
 
-  function handleClear() {
+  function handleRestartChat() {
     setValues(getInitialFormValues(template));
     setCopied(false);
+    // Remounts ChatPanel, discarding its in-progress conversation.
+    setChatResetKey((key) => key + 1);
   }
 
   async function handleCopy() {
@@ -69,18 +72,23 @@ export function NdaGenerator({ template, templateMarkdown }: NdaGeneratorProps) 
       <div className="flex flex-col gap-6">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-black dark:text-zinc-50">
-            Fill in the details
+            Chat with the assistant
           </h2>
           <button
             type="button"
-            onClick={handleClear}
+            onClick={handleRestartChat}
             className="flex items-center gap-1.5 rounded-full border border-black/[.08] px-3 py-1.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-black/[.04] dark:border-white/[.145] dark:text-zinc-400 dark:hover:bg-white/[.06]"
           >
-            <Trash2 size={14} aria-hidden />
-            Clear form
+            <RotateCcw size={14} aria-hidden />
+            Restart chat
           </button>
         </div>
-        <NdaForm variables={template.variables} values={values} onChange={handleChange} />
+        <ChatPanel
+          key={chatResetKey}
+          templateId={template.id}
+          values={values}
+          onExtractedFields={handleExtractedFields}
+        />
       </div>
 
       <div className="flex flex-col gap-4 lg:sticky lg:top-8 lg:self-start">

@@ -4,6 +4,7 @@
 !.env.example
 .mcp.json
 !.mcp.json.example
+.claude/settings.local.json
 
 # --- Node / Next.js (front-end/) ---
 node_modules/

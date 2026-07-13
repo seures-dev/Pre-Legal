@@ -6,6 +6,8 @@ services:
     environment:
       DATA_DIR: /data
       ALLOWED_ORIGINS: http://localhost:3000
+      # Required for PL-5's AI chat. Not set by default — see backend/.env.example.
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
     volumes:
       - ./catalog.json:/data/catalog.json:ro
       - ./templates:/data/templates:ro
