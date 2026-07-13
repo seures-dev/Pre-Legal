@@ -13,6 +13,11 @@ vi.mock("html2pdf.js", () => ({
   default: (...args: unknown[]) => html2pdfFactory(...args),
 }));
 
+const routerPush = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: routerPush, refresh: vi.fn() }),
+}));
+
 const catalog: Catalog = {
   templates: [
     {
@@ -56,15 +61,23 @@ function chatBody(
   return jsonResponse({ assistant_reply, template_id, extracted_fields });
 }
 
+const loggedInUser = { id: 1, email: "jane@example.com" };
+
 let writeTextMock: ReturnType<typeof vi.fn>;
 
-function setup(chatResponses: Response[]) {
+function setup(chatResponses: Response[], options: { loggedIn?: boolean } = {}) {
   const queue = [...chatResponses];
   const fetchMock = vi.fn((url: string) => {
     if (url === "/api/chat") {
       const next = queue.shift();
       if (!next) throw new Error("No more mocked /api/chat responses queued");
       return Promise.resolve(next);
+    }
+    if (url === "/api/auth/me") {
+      return Promise.resolve(jsonResponse({ user: options.loggedIn ? loggedInUser : null }));
+    }
+    if (url === "/api/documents") {
+      return Promise.resolve(jsonResponse([]));
     }
     if (url.startsWith("/api/templates/")) {
       const id = decodeURIComponent(url.replace("/api/templates/", ""));
@@ -94,8 +107,8 @@ function setup(chatResponses: Response[]) {
   return { user };
 }
 
-async function setupWithNdaSelected() {
-  const utils = setup([chatBody("Great, let's fill out your NDA.", "mutual-nda")]);
+async function setupWithNdaSelected(options: { loggedIn?: boolean } = {}) {
+  const utils = setup([chatBody("Great, let's fill out your NDA.", "mutual-nda")], options);
   await screen.findByText("Great, let's fill out your NDA.");
   const preview = screen.getByTestId("nda-preview");
   await waitFor(() =>
@@ -117,11 +130,19 @@ describe("NdaGenerator before a document is selected", () => {
     ).toBeInTheDocument();
   });
 
-  it("disables copy and PDF actions", async () => {
+  it("disables copy, save, and PDF actions", async () => {
     setup([chatBody("Hi! Which document would you like?")]);
     await screen.findByText("Hi! Which document would you like?");
     expect(screen.getByRole("button", { name: /copy text/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
     expect(screen.getByRole("button", { name: /download pdf/i })).toBeDisabled();
+  });
+
+  it("shows sign in and create account links when logged out", async () => {
+    setup([chatBody("Hi! Which document would you like?")]);
+    await screen.findByText("Hi! Which document would you like?");
+    expect(await screen.findByRole("link", { name: /sign in/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /create account/i })).toBeInTheDocument();
   });
 });
 
@@ -136,7 +157,7 @@ describe("NdaGenerator document selection", () => {
     expect(within(preview).getByText(/\[Governing Law\]/)).toBeInTheDocument();
   });
 
-  it("enables copy and PDF actions once a document is selected", async () => {
+  it("enables copy and PDF actions once a document is selected, even while logged out", async () => {
     await setupWithNdaSelected();
     expect(screen.getByRole("button", { name: /copy text/i })).not.toBeDisabled();
     expect(screen.getByRole("button", { name: /download pdf/i })).not.toBeDisabled();
@@ -184,6 +205,23 @@ describe("NdaGenerator restart chat", () => {
   });
 });
 
+describe("NdaGenerator PLG auth gate", () => {
+  it("redirects to /login instead of downloading when logged out", async () => {
+    const { user } = await setupWithNdaSelected({ loggedIn: false });
+    await user.click(screen.getByRole("button", { name: /download pdf/i }));
+
+    expect(routerPush).toHaveBeenCalledWith("/login");
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("redirects to /login instead of saving when logged out", async () => {
+    const { user } = await setupWithNdaSelected({ loggedIn: false });
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+    expect(routerPush).toHaveBeenCalledWith("/login");
+  });
+});
+
 describe("NdaGenerator copy text", () => {
   it("copies the rendered preview text to the clipboard", async () => {
     const { user } = await setupWithNdaSelected();
@@ -196,7 +234,7 @@ describe("NdaGenerator copy text", () => {
 
 describe("NdaGenerator PDF export", () => {
   it("invokes html2pdf against the preview element with the template id as the filename", async () => {
-    const { user } = await setupWithNdaSelected();
+    const { user } = await setupWithNdaSelected({ loggedIn: true });
     await user.click(screen.getByRole("button", { name: /download pdf/i }));
 
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
@@ -208,9 +246,19 @@ describe("NdaGenerator PDF export", () => {
 
   it("shows an error message if PDF generation fails", async () => {
     save.mockRejectedValueOnce(new Error("canvas render failed"));
-    const { user } = await setupWithNdaSelected();
+    const { user } = await setupWithNdaSelected({ loggedIn: true });
 
     await user.click(screen.getByRole("button", { name: /download pdf/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/could not generate the pdf/i);
+  });
+});
+
+describe("NdaGenerator save", () => {
+  it("saves the document and shows a confirmation when logged in", async () => {
+    const { user } = await setupWithNdaSelected({ loggedIn: true });
+
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+    expect(await screen.findByRole("button", { name: /^saved$/i })).toBeInTheDocument();
   });
 });

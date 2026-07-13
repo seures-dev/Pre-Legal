@@ -8,6 +8,10 @@ services:
       ALLOWED_ORIGINS: http://localhost:3000
       # Required for PL-5's AI chat. Not set by default — see backend/.env.example.
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      # Signs PL-7's auth tokens. Falls back to a random per-process secret
+      # (fine for dev, since the database resets on every restart anyway);
+      # set your own for anything longer-lived.
+      SECRET_KEY: ${SECRET_KEY:-}
     volumes:
       - ./catalog.json:/data/catalog.json:ro
       - ./templates:/data/templates:ro
