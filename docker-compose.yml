@@ -1,0 +1,20 @@
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATA_DIR: /data
+      ALLOWED_ORIGINS: http://localhost:3000
+    volumes:
+      - ./catalog.json:/data/catalog.json:ro
+      - ./templates:/data/templates:ro
+
+  frontend:
+    build: ./front-end
+    ports:
+      - "3000:3000"
+    environment:
+      BACKEND_URL: http://backend:8000
+    depends_on:
+      - backend

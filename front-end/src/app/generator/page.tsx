@@ -1,5 +1,3 @@
-import fs from "node:fs/promises";
-import path from "node:path";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { NdaGenerator } from "@/components/NdaGenerator";
@@ -10,15 +8,29 @@ export const metadata: Metadata = {
   description: "Fill in your Mutual NDA and export a signature-ready PDF.",
 };
 
-const REPO_ROOT = path.join(process.cwd(), "..");
+// Data now comes from the backend API (PL-4), not the filesystem, so this
+// route can no longer be prerendered as static content at build time.
+export const dynamic = "force-dynamic";
+
+const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8000";
 
 async function loadCatalog(): Promise<Catalog> {
-  const raw = await fs.readFile(path.join(REPO_ROOT, "catalog.json"), "utf-8");
-  return JSON.parse(raw) as Catalog;
+  const response = await fetch(`${BACKEND_URL}/api/catalog`, { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error(`Failed to load catalog from backend: ${response.status}`);
+  }
+  return response.json();
 }
 
-async function loadTemplateMarkdown(filePath: string): Promise<string> {
-  return fs.readFile(path.join(REPO_ROOT, filePath), "utf-8");
+async function loadTemplateMarkdown(templateId: string): Promise<string> {
+  const response = await fetch(`${BACKEND_URL}/api/templates/${templateId}`, {
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    throw new Error(`Failed to load template from backend: ${response.status}`);
+  }
+  const body = await response.json();
+  return body.markdown as string;
 }
 
 export default async function GeneratorPage() {
@@ -29,7 +41,7 @@ export default async function GeneratorPage() {
     notFound();
   }
 
-  const templateMarkdown = await loadTemplateMarkdown(template.file_path);
+  const templateMarkdown = await loadTemplateMarkdown(template.id);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 py-16">
