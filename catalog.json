@@ -25,6 +25,30 @@
         { "id": "party2_signatory_title", "label": "Party 2 - Title", "type": "string", "placeholder": "e.g., CEO" },
         { "id": "party2_notice_address", "label": "Party 2 - Notice Address", "type": "string", "placeholder": "Email or postal address" }
       ]
+    },
+    {
+      "id": "design-partner-agreement",
+      "name": "Design Partner Agreement",
+      "version": "1.0",
+      "source": "Common Paper",
+      "file_path": "templates/design-partner-agreement.md",
+      "variables": [
+        { "id": "product_description", "label": "Product", "type": "string", "placeholder": "e.g., Our early-access analytics dashboard" },
+        { "id": "program_description", "label": "Program", "type": "string", "placeholder": "e.g., Weekly feedback calls and a private Slack channel" },
+        { "id": "term_length", "label": "Term", "type": "string", "placeholder": "e.g., 6 months" },
+        { "id": "effective_date", "label": "Effective Date", "type": "date", "placeholder": "Select date" },
+        { "id": "fees", "label": "Fees", "type": "string", "placeholder": "e.g., None, or $0 during the design partner period" },
+        { "id": "governing_law", "label": "Governing Law", "type": "string", "placeholder": "e.g., Delaware" },
+        { "id": "chosen_courts", "label": "Chosen Courts", "type": "string", "placeholder": "e.g., courts located in New Castle, DE" },
+        { "id": "provider_company", "label": "Provider - Company", "type": "string", "placeholder": "e.g., Bananas Inc." },
+        { "id": "provider_signatory_name", "label": "Provider - Print Name", "type": "string", "placeholder": "e.g., Jane Doe" },
+        { "id": "provider_signatory_title", "label": "Provider - Title", "type": "string", "placeholder": "e.g., CEO" },
+        { "id": "provider_notice_address", "label": "Provider - Notice Address", "type": "string", "placeholder": "Email or postal address" },
+        { "id": "partner_company", "label": "Partner - Company", "type": "string", "placeholder": "e.g., Mangoes Inc." },
+        { "id": "partner_signatory_name", "label": "Partner - Print Name", "type": "string", "placeholder": "e.g., John Smith" },
+        { "id": "partner_signatory_title", "label": "Partner - Title", "type": "string", "placeholder": "e.g., Head of Product" },
+        { "id": "partner_notice_address", "label": "Partner - Notice Address", "type": "string", "placeholder": "Email or postal address" }
+      ]
     }
   ]
 }

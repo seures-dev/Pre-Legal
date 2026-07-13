@@ -107,46 +107,50 @@ describe("fillTemplate", () => {
   });
 });
 
-describe("catalog.json and templates/mutual-nda.md stay in sync (repo-root fixtures)", () => {
+describe("catalog.json (repo-root fixture)", () => {
   const repoRoot = path.join(process.cwd(), "..");
   const catalog: Catalog = JSON.parse(
     fs.readFileSync(path.join(repoRoot, "catalog.json"), "utf-8"),
   );
-  const mutualNda = catalog.templates.find((t) => t.id === "mutual-nda");
-  const markdown = mutualNda
-    ? fs.readFileSync(path.join(repoRoot, mutualNda.file_path), "utf-8")
-    : "";
 
-  it("declares a mutual-nda template in catalog.json", () => {
-    expect(mutualNda).toBeDefined();
+  it("declares at least two templates (PL-6 multi-template support)", () => {
+    expect(catalog.templates.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("has at least one variable declared", () => {
-    expect(mutualNda?.variables.length ?? 0).toBeGreaterThan(0);
+  it("declares a mutual-nda template", () => {
+    expect(catalog.templates.some((t) => t.id === "mutual-nda")).toBe(true);
   });
 
-  it("references every catalog variable id at least once in the markdown template", () => {
-    for (const variable of mutualNda?.variables ?? []) {
-      expect(markdown).toContain(`{{${variable.id}}}`);
-    }
-  });
+  describe.each(catalog.templates.map((t) => [t.id, t] as const))(
+    "%s stays in sync with its markdown file",
+    (_id, template) => {
+      const markdown = fs.readFileSync(path.join(repoRoot, template.file_path), "utf-8");
 
-  it("does not contain any {{token}} in the markdown that is missing from the catalog", () => {
-    const tokens = [...markdown.matchAll(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g)].map(
-      (match) => match[1],
-    );
-    const knownIds = new Set((mutualNda?.variables ?? []).map((v) => v.id));
-    for (const token of tokens) {
-      expect(knownIds.has(token)).toBe(true);
-    }
-  });
+      it("has at least one variable declared", () => {
+        expect(template.variables.length).toBeGreaterThan(0);
+      });
 
-  it("produces a document with no unresolved {{token}} placeholders once every field is filled", () => {
-    if (!mutualNda) throw new Error("mutual-nda template missing from catalog.json");
-    const values = Object.fromEntries(
-      mutualNda.variables.map((v) => [v.id, "X"]),
-    );
-    const filled = fillTemplate(markdown, mutualNda, values);
-    expect(filled).not.toMatch(/\{\{\s*[a-zA-Z0-9_]+\s*\}\}/);
-  });
+      it("references every catalog variable id at least once in the markdown template", () => {
+        for (const variable of template.variables) {
+          expect(markdown).toContain(`{{${variable.id}}}`);
+        }
+      });
+
+      it("does not contain any {{token}} in the markdown that is missing from the catalog", () => {
+        const tokens = [...markdown.matchAll(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g)].map(
+          (match) => match[1],
+        );
+        const knownIds = new Set(template.variables.map((v) => v.id));
+        for (const token of tokens) {
+          expect(knownIds.has(token)).toBe(true);
+        }
+      });
+
+      it("produces a document with no unresolved {{token}} placeholders once every field is filled", () => {
+        const values = Object.fromEntries(template.variables.map((v) => [v.id, "X"]));
+        const filled = fillTemplate(markdown, template, values);
+        expect(filled).not.toMatch(/\{\{\s*[a-zA-Z0-9_]+\s*\}\}/);
+      });
+    },
+  );
 });

@@ -14,13 +14,14 @@ class ChatMessage(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    template_id: str
+    template_id: str | None = None
     messages: list[ChatMessage]
     known_fields: dict[str, str] = {}
 
 
 class ChatResponse(BaseModel):
     assistant_reply: str
+    template_id: str | None
     extracted_fields: dict[str, str]
 
 

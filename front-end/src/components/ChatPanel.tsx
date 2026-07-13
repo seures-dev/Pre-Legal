@@ -10,18 +10,20 @@ interface ChatMessage {
 }
 
 interface ChatPanelProps {
-  templateId: string;
+  templateId: string | null;
   values: FormValues;
   onExtractedFields: (fields: Record<string, string>) => void;
+  onTemplateSelected: (templateId: string) => void;
 }
 
 interface ChatTurnResult {
   assistant_reply: string;
+  template_id: string | null;
   extracted_fields: Record<string, string>;
 }
 
 async function sendChatTurn(
-  templateId: string,
+  templateId: string | null,
   messages: ChatMessage[],
   knownFields: FormValues,
 ): Promise<ChatTurnResult> {
@@ -40,7 +42,12 @@ async function sendChatTurn(
   return response.json();
 }
 
-export function ChatPanel({ templateId, values, onExtractedFields }: ChatPanelProps) {
+export function ChatPanel({
+  templateId,
+  values,
+  onExtractedFields,
+  onTemplateSelected,
+}: ChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   // Starts true: the greeting effect below fires on mount and this is the
@@ -54,6 +61,15 @@ export function ChatPanel({ templateId, values, onExtractedFields }: ChatPanelPr
     valuesRef.current = values;
   }, [values]);
 
+  function applyResult(result: ChatTurnResult) {
+    if (result.template_id) {
+      onTemplateSelected(result.template_id);
+    }
+    if (Object.keys(result.extracted_fields).length > 0) {
+      onExtractedFields(result.extracted_fields);
+    }
+  }
+
   // Focus (or re-focus) the input whenever a turn finishes, including the
   // very first greeting — never while a request is in flight.
   useEffect(() => {
@@ -62,15 +78,16 @@ export function ChatPanel({ templateId, values, onExtractedFields }: ChatPanelPr
     }
   }, [isLoading]);
 
+  // Runs once on mount only: sends the opening turn (which starts the
+  // document-routing conversation when templateId is still null) and must
+  // not re-fire just because the parent later resolves templateId.
   useEffect(() => {
     let cancelled = false;
     sendChatTurn(templateId, [], valuesRef.current)
       .then((result) => {
         if (cancelled) return;
         setMessages([{ role: "assistant", content: result.assistant_reply }]);
-        if (Object.keys(result.extracted_fields).length > 0) {
-          onExtractedFields(result.extracted_fields);
-        }
+        applyResult(result);
       })
       .catch(() => {
         if (!cancelled) setError("Couldn't reach the assistant. Try again in a moment.");
@@ -82,7 +99,7 @@ export function ChatPanel({ templateId, values, onExtractedFields }: ChatPanelPr
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [templateId]);
+  }, []);
 
   async function handleSend(event: React.FormEvent) {
     event.preventDefault();
@@ -101,9 +118,7 @@ export function ChatPanel({ templateId, values, onExtractedFields }: ChatPanelPr
         ...current,
         { role: "assistant", content: result.assistant_reply },
       ]);
-      if (Object.keys(result.extracted_fields).length > 0) {
-        onExtractedFields(result.extracted_fields);
-      }
+      applyResult(result);
     } catch {
       setError("Couldn't reach the assistant. Try again in a moment.");
     } finally {

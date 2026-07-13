@@ -5,36 +5,65 @@ import { Check, Copy, Download, RotateCcw } from "lucide-react";
 import {
   fillTemplate,
   getInitialFormValues,
+  type Catalog,
+  type FormValues,
   type TemplateDefinition,
 } from "@/lib/nda";
 import { ChatPanel } from "@/components/ChatPanel";
 import { NdaPreview } from "@/components/NdaPreview";
 
 interface NdaGeneratorProps {
-  template: TemplateDefinition;
-  templateMarkdown: string;
+  catalog: Catalog;
 }
 
 type PdfStatus = "idle" | "generating" | "error";
 
-export function NdaGenerator({ template, templateMarkdown }: NdaGeneratorProps) {
-  const [values, setValues] = useState(() => getInitialFormValues(template));
+async function fetchTemplateMarkdown(templateId: string): Promise<string> {
+  const response = await fetch(`/api/templates/${templateId}`);
+  if (!response.ok) {
+    throw new Error(`Failed to load template: ${response.status}`);
+  }
+  const body = await response.json();
+  return body.markdown as string;
+}
+
+export function NdaGenerator({ catalog }: NdaGeneratorProps) {
+  const [template, setTemplate] = useState<TemplateDefinition | null>(null);
+  const [templateMarkdown, setTemplateMarkdown] = useState("");
+  const [values, setValues] = useState<FormValues>({});
   const [copied, setCopied] = useState(false);
   const [pdfStatus, setPdfStatus] = useState<PdfStatus>("idle");
   const [chatResetKey, setChatResetKey] = useState(0);
   const previewRef = useRef<HTMLDivElement>(null);
 
   const filledMarkdown = useMemo(
-    () => fillTemplate(templateMarkdown, template, values),
-    [templateMarkdown, template, values],
+    () => (template ? fillTemplate(templateMarkdown, template, values) : ""),
+    [template, templateMarkdown, values],
   );
+
+  function handleTemplateSelected(templateId: string) {
+    if (template?.id === templateId) return;
+    const resolved = catalog.templates.find((t) => t.id === templateId);
+    if (!resolved) return;
+
+    setTemplate(resolved);
+    setValues(getInitialFormValues(resolved));
+    fetchTemplateMarkdown(templateId)
+      .then(setTemplateMarkdown)
+      .catch(() => {
+        // The chat's own error handling already surfaces connectivity issues;
+        // the preview simply stays empty if this fetch fails.
+      });
+  }
 
   function handleExtractedFields(fields: Record<string, string>) {
     setValues((current) => ({ ...current, ...fields }));
   }
 
   function handleRestartChat() {
-    setValues(getInitialFormValues(template));
+    setTemplate(null);
+    setTemplateMarkdown("");
+    setValues({});
     setCopied(false);
     // Remounts ChatPanel, discarding its in-progress conversation.
     setChatResetKey((key) => key + 1);
@@ -48,7 +77,7 @@ export function NdaGenerator({ template, templateMarkdown }: NdaGeneratorProps) 
   }
 
   async function handleDownloadPdf() {
-    if (!previewRef.current) return;
+    if (!previewRef.current || !template) return;
     setPdfStatus("generating");
     try {
       const html2pdf = (await import("html2pdf.js")).default;
@@ -85,9 +114,10 @@ export function NdaGenerator({ template, templateMarkdown }: NdaGeneratorProps) 
         </div>
         <ChatPanel
           key={chatResetKey}
-          templateId={template.id}
+          templateId={template?.id ?? null}
           values={values}
           onExtractedFields={handleExtractedFields}
+          onTemplateSelected={handleTemplateSelected}
         />
       </div>
 
@@ -100,7 +130,8 @@ export function NdaGenerator({ template, templateMarkdown }: NdaGeneratorProps) 
             <button
               type="button"
               onClick={handleCopy}
-              className="flex items-center gap-1.5 rounded-full border border-black/[.08] px-3 py-1.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-black/[.04] dark:border-white/[.145] dark:text-zinc-400 dark:hover:bg-white/[.06]"
+              disabled={!template}
+              className="flex items-center gap-1.5 rounded-full border border-black/[.08] px-3 py-1.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-black/[.04] disabled:opacity-50 dark:border-white/[.145] dark:text-zinc-400 dark:hover:bg-white/[.06]"
             >
               {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
               {copied ? "Copied" : "Copy text"}
@@ -108,7 +139,7 @@ export function NdaGenerator({ template, templateMarkdown }: NdaGeneratorProps) 
             <button
               type="button"
               onClick={handleDownloadPdf}
-              disabled={pdfStatus === "generating"}
+              disabled={!template || pdfStatus === "generating"}
               className="flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1.5 text-xs font-medium text-background transition-colors hover:bg-[#383838] disabled:opacity-50 dark:hover:bg-[#ccc]"
             >
               <Download size={14} aria-hidden />
@@ -121,7 +152,14 @@ export function NdaGenerator({ template, templateMarkdown }: NdaGeneratorProps) 
             Could not generate the PDF. Please try again.
           </p>
         ) : null}
-        <NdaPreview ref={previewRef} markdown={filledMarkdown} />
+        {template ? (
+          <NdaPreview ref={previewRef} markdown={filledMarkdown} />
+        ) : (
+          <div className="flex min-h-[28rem] items-center justify-center rounded-xl border border-dashed border-black/[.08] p-8 text-center text-sm text-zinc-500 dark:border-white/[.145] dark:text-zinc-400">
+            Tell the assistant which document you need — the preview appears here once
+            it&rsquo;s picked.
+          </div>
+        )}
       </div>
     </div>
   );

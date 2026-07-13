@@ -2,11 +2,15 @@ Common Paper Mutual Non-Disclosure Agreement (Version 1.0)
 Source: https://github.com/CommonPaper/Mutual-NDA
 Standard: https://commonpaper.com/standards/mutual-nda/1.0
 
+Common Paper Design Partner Agreement (Version 1.0)
+Source: https://github.com/CommonPaper/Design-Partner-Agreement
+Standard: https://commonpaper.com/standards/design-partner-agreement/1.0
+
 Copyright (c) Common Paper, Inc.
 
 The template(s) in the templates/ directory of this project are derived
-from the Common Paper Mutual NDA (Version 1.0) and are used under the
-Creative Commons Attribution 4.0 International License (CC BY 4.0):
+from the above Common Paper agreements (Version 1.0) and are used under
+the Creative Commons Attribution 4.0 International License (CC BY 4.0):
 
     https://creativecommons.org/licenses/by/4.0/legalcode
 
@@ -24,15 +28,24 @@ text linked above):
     from doing anything the license permits.
 
 Changes made to the original material in this repository:
-  - Merged the separately published Cover Page and Standard Terms into a
-    single file (templates/mutual-nda.md).
+  - Mutual NDA: merged the separately published Cover Page and Standard
+    Terms into a single file (templates/mutual-nda.md).
+  - Design Partner Agreement: Common Paper publishes this agreement's
+    fillable Cover Page only as an interactive page on commonpaper.com,
+    not as a file in their GitHub repository. The Cover Page in
+    templates/design-partner-agreement.md was reconstructed from the
+    `keyterms_link`-tagged defined terms (Product, Program, Term, Fees,
+    Effective Date, Governing Law, Chosen Courts, Notice Address) that
+    Common Paper marks as fill-in fields directly in the published
+    Standard Terms, following the same Cover Page structure (signature
+    table, etc.) used by their other agreements.
   - Replaced bracketed fill-in-the-blank fields with {{variable}} tokens
     and cataloged them in catalog.json for programmatic form-filling.
   - Removed HTML/formatting markup (e.g. <label>, <span> tags) used on
     the original commonpaper.com/GitHub pages that is not meaningful in
     plain Markdown.
 
-No legal advice: This template is provided for informational purposes as
-published by Common Paper. Neither Common Paper nor this project's
+No legal advice: These templates are provided for informational purposes
+as published by Common Paper. Neither Common Paper nor this project's
 maintainers provide legal advice; consult a qualified attorney before
-using this document.
+using either document.
